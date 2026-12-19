@@ -9,9 +9,14 @@ urlpatterns = [
     path("logout/", LogoutView.as_view()),
     path("signup/", views.signup),
     path("", views.home),
-    path("quest/<int:pk>/", views.edit, {"kind": "quest"}),
     path("finish/<int:pk>/", views.finish),
     path("delete/<int:pk>/", views.delete),
 ] + [
-    path(f"{kind}/", views.edit, {"kind": kind}) for kind in ("skill", "boss", "quest")
+    route
+    for kind in ("skill", "boss", "quest")
+    for route in (
+        path(f"{kind}/", views.edit, {"kind": kind}),
+        path(f"{kind}/<int:pk>/", views.edit, {"kind": kind}),
+        path(f"{kind}/<int:pk>/delete/", views.delete, {"kind": kind}),
+    )
 ]
