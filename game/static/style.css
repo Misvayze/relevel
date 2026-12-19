@@ -7,88 +7,125 @@
 body {margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 Arial,sans-serif;overflow-wrap:anywhere}
 a {color:inherit;text-decoration:none}
 button,summary {cursor:pointer}
-a:hover,.plain:hover,summary:hover,.delete,.msg {color:var(--red)}
+a:hover,.plain:not(.delete):hover,summary:hover,.delete,.msg {color:var(--red)}
 :focus-visible {outline:3px solid #b7512e;outline-offset:3px}
 aside {position:fixed;inset:0 auto 0 0;width:var(--side);background:linear-gradient(transparent 65%,#15141055 77%,#171614 100%),url(path.webp) center center/cover #ddc7a6;display:flex;flex-direction:column;justify-content:space-between;padding:4vh 3vw 5vh}
 .brand {font:bold 30px/1 Georgia,serif;letter-spacing:-1.6px;align-self:center}
 .brand em {color:var(--red);font-style:normal}
 .profile {color:#fff7e6;text-shadow:0 1px 5px #111}
-.profile h2 {font:normal clamp(37px,3.8vw,60px)/1.1 var(--serif);margin:7px 0 18px;max-height:2.3em;overflow:auto}
-.profile .row {font-size:14px;color:#f4e4cb;margin-top:8px;flex-wrap:wrap}
+.profile h2 {font:normal clamp(37px,3.8vw,60px)/1.1 var(--serif);margin:7px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile .row {font-size:14px;color:#f4e4cb;margin-top:9px;flex-wrap:wrap;gap:4px 12px}
 small {font:bold 12px/1.4 'Courier New',monospace;text-transform:uppercase;letter-spacing:1.6px}
 main {margin-left:var(--side);padding:0 clamp(32px,6vw,125px) 55px}
 main>* {max-width:900px;margin-inline:auto}
-.row,nav {display:flex;align-items:center;justify-content:space-between;gap:20px}
-nav {height:87px;justify-content:start;gap:clamp(22px,3vw,55px);border-bottom:1px solid var(--line);font-size:16px;color:var(--dim)}
+.row,nav {display:flex;align-items:center;justify-content:space-between;gap:18px}
+nav {height:80px;justify-content:start;gap:clamp(22px,3vw,55px);border-bottom:1px solid var(--line);font-size:16px;color:var(--dim)}
 nav form {margin-left:auto}
 nav a {height:100%;display:flex;align-items:center;border-bottom:3px solid transparent;padding-top:3px}
 nav a[aria-current] {border-color:var(--red);color:var(--red);font-weight:bold}
 h1,h2 {font:normal clamp(39px,4.2vw,72px)/1.1 var(--serif);margin:0;letter-spacing:-.04em}
-h2 {font-size:34px;letter-spacing:-1px}
-.heading {padding:clamp(28px,5.6vh,68px) 0 30px;flex-wrap:wrap}
-.btn,button {border:none;background:var(--ink);color:white;padding:13px 20px;font:bold 15px/1.3 Arial,sans-serif;white-space:nowrap;border-radius:3px}
+h2 {font-size:32px;letter-spacing:-1px}
+.heading {padding:clamp(28px,5vh,68px) 0 30px;flex-wrap:wrap}
+.btn,button {display:inline-block;border:none;background:var(--ink);color:white;padding:13px 20px;font:bold 15px/1.3 Arial,sans-serif;white-space:nowrap;border-radius:3px}
 .btn:hover,button:hover {background:var(--red);color:white}
 .plain,.plain:hover {background:transparent;padding:6px 0;font-weight:normal}
 .plain:not(.delete) {color:var(--dim)}
-.task,.record,.badge {border-top:1px solid var(--line);padding:19px 0}
-.task:last-child,.badge:last-child {border-bottom:1px solid var(--line)}
+a:hover .pen {color:var(--red)}
 .grow {flex:1;min-width:0}
-.task .grow,.leaf .grow {font-size:20px;font-weight:500;line-height:1.3}
-.task span,.leaf span,time,p {display:block;color:var(--dim);font-size:15px;margin:6px 0 0}
-.check {display:grid;place-items:center;background:transparent;color:transparent;width:28px;height:28px;border:1.5px solid #948874;border-radius:50%;padding:0;font-size:17px}
-.check:hover,.check:focus-visible {color:white;background:var(--red);border-color:var(--red)}
 strong {color:var(--red);font-size:16px;white-space:nowrap}
-.pen {color:var(--dim);font:22px Arial,sans-serif}
+p,.helptext,time,.boss-note,.record span,.task span {color:var(--dim);font-size:15px;margin:6px 0 0}
+.task span,.record span {display:block}
+.task,.record,.badge,.leaf {border-top:1px solid var(--line);padding:19px 0}
+.task:last-child,.badge:last-child {border-bottom:1px solid var(--line)}
+.task .grow,.leaf .grow {font-size:20px;line-height:1.3}
+.task form {margin-left:-7px}
+.check {display:grid;place-items:center;background:transparent;color:transparent;width:42px;height:42px;padding:0;font-size:17px;border-radius:50%;border:7px solid var(--paper);box-shadow:inset 0 0 0 1.5px #948874}
+.check:hover,.check:focus-visible {color:white;background:var(--red);box-shadow:none}
+.intro {padding:25px 0;border-top:1px solid var(--line)}
+.intro p {font:25px var(--serif);margin-bottom:26px}
+.msg {margin:20px auto 0;font-weight:bold}
+.pen {display:inline-block;color:var(--dim);width:18px;height:18px;flex:none;vertical-align:middle;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M4 16L16 4Q17 3 18 4L20 6Q21 7 20 8L8 20L3 21Z M14 6L18 10'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* Здоровье и опыт */
 #boss {margin-block:37px 30px}
 #boss small {color:var(--red)}
-.add {font-size:15px}
-article {margin:14px 0}
+.add,.boss-note a {font-size:15px;text-decoration:underline;text-decoration-color:#b9ab97;text-underline-offset:5px}
+article {margin:14px 0 20px}
 article .row {margin-bottom:13px}
 article strong {color:var(--ink)}
+.boss-note {display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
 progress {display:block;appearance:none;width:100%;height:7px;border:0;background:#ded5c5;accent-color:var(--red);--bar:var(--red)}
 .profile progress {--bar:#f17a4d;background:#ffffff45;height:5px}
 progress::-webkit-progress-bar {background:transparent}
 progress::-webkit-progress-value {background:var(--bar)}
 progress::-moz-progress-bar {background:var(--bar)}
 details {border-top:1px solid var(--ink)}
-summary {padding:20px 0;font:24px var(--serif)}
-.msg {margin:20px auto 0;font-weight:bold}
-#skill p {margin:0 0 25px}
-.node {position:relative}
-.node .node {margin-left:clamp(12px,3vw,50px)}
-.node .node:before {content:"";position:absolute;top:-35px;left:-20px;width:18px;height:70px;border-left:1px solid #a59681;border-bottom:1px solid #a59681;pointer-events:none}
-.node .node:not(:last-child):after {content:"";position:absolute;top:35px;bottom:0;left:-20px;border-left:1px solid #a59681}
-.leaf {min-height:70px;gap:14px;border-bottom:1px solid var(--line);padding:10px 0}
-.leaf:before {content:"";width:11px;height:11px;background:var(--red);border-radius:50%;flex:none}
+summary {padding:18px 0;font:24px var(--serif)}
+summary span {font:16px Arial;color:var(--dim);margin-left:7px}
+.record time {margin:0}
+.record {padding:13px 0}
+.record span {font-size:14px;margin-top:2px}
+
+/* Линии дерева привязаны к центру строки, даже когда название длинное. */
+.node {--indent:clamp(24px,3vw,48px);position:relative}
+.node .node {margin-left:var(--indent)}
+.node .node:not(:last-child)::after,.node .node>.leaf::after {
+  content:"";position:absolute;left:calc(6px - var(--indent));top:0;
+  bottom:0;border-left:1px solid #ac9c85;pointer-events:none
+}
+.node .node>.leaf::after {height:50%;width:var(--indent);border-bottom:1px solid #ac9c85}
+.node:has(>.node)>.leaf .grow::before {content:"";position:absolute;left:6px;top:50%;height:51%;border-left:1px solid #ac9c85}
+.node .node:not(:last-child)>.leaf::after {border-left:0}
+.leaf {position:relative;min-height:74px;padding:15px 0;gap:13px}
+.leaf::before {content:"";width:11px;height:11px;background:var(--red);border-radius:50%;flex:none;z-index:1;margin-left:1px}
 .muted,.muted strong {color:var(--dim)}
-.muted:before {background:var(--paper);border:1px solid var(--dim)}
-.leaf progress {width:17%}
-.leaf small {letter-spacing:0;font-size:14px}
-.leaf span {margin:0}
-.chart {margin:24px 0 37px;display:flex;align-items:end;justify-content:space-around;border-bottom:1px solid var(--line);padding-bottom:14px}
-.chart div {text-align:center;font-size:14px}
+.muted::before {background:var(--paper);border:1px solid var(--dim);margin-left:0}
+.leaf strong {text-align:right;width:82px;color:var(--ink)}
+.leaf span {color:var(--dim);font-size:15px}
+.leaf .pen {width:15px;height:15px;margin-left:5px;vertical-align:baseline}
+.locked {max-width:54%;text-align:right}
+.plus {display:grid;place-items:center;width:40px;height:40px;margin-right:-5px;color:var(--red);font:26px Arial}
+.plus:hover {background:#e8dfce}
+
+/* Статистика */
+#stats .heading {align-items:baseline}
+#stats .heading small {color:var(--red)}
+.chart {margin:12px 0 38px;display:flex;align-items:end;justify-content:space-around;border-bottom:1px solid var(--line);padding-bottom:14px}
+.chart div {text-align:center}
 .chart i {display:block;width:clamp(17px,3vw,50px);min-height:2px;margin:8px auto;background:#554d43}
+.chart strong {font-weight:normal;color:var(--ink)}
 .chart div:last-child i {background:var(--red)}
-.badge {justify-content:start}
-.badge b {font-size:22px}
-.badge strong {font-size:18px}
-.badge span {margin-left:auto;color:var(--dim)}
+.chart div:last-child time {color:var(--red);font-weight:bold}
+.badge {justify-content:start;padding:15px 0;gap:12px}
+.badge b {font-size:20px;width:22px;text-align:center}
+.badge strong {font:normal 22px var(--serif)}
+.badge span,.badge time {margin:0 0 0 auto;color:var(--dim);font-size:15px}
 #stats h2 {margin-bottom:20px}
+.empty {margin-bottom:35px}
+
+/* Формы */
 .form {max-width:520px;padding:7vh 0 0}
 .form h1 {margin-bottom:30px}
-.form p {margin:18px 0}
+.field {margin:20px 0}
 label {font-weight:bold;color:var(--ink)}
 input:not([type=checkbox]),select {display:block;width:100%;margin:7px 0;background:#fffcf6;color:var(--ink);border:1px solid #bfb4a3;padding:13px;font:17px Arial;border-radius:3px}
 input[type=checkbox] {accent-color:var(--red);width:18px;height:18px;vertical-align:middle}
 .helptext,.form ul {font-size:14px;color:var(--dim)}
 .form .errorlist {color:var(--red)}
-.form .row {margin:28px 0;flex-wrap:wrap}
+.actions {margin:26px 0;flex-wrap:wrap}
+.form .errorlist {padding:0;list-style:none}
+.tick {display:flex;align-items:center;gap:8px;cursor:pointer}
+.tick input {margin:0}
+.form input,.form select {max-width:100%}
+.actions a:hover {text-decoration:underline}
+.form .delete {padding:10px 0}
+
 @media(max-width:900px),(max-height:580px) {
-  aside {position:relative;width:100%;height:190px;background-position:center,75% 49%;background-size:cover,cover;padding:24px;isolation:isolate}
-  aside:before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#181511e8,transparent 85%)}
+  aside {position:relative;width:100%;height:184px;background-position:center,75% 49%;background-size:cover,cover;padding:21px 5vw;isolation:isolate}
+  aside:before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#181511e8,transparent 90%)}
   .brand {color:white;align-self:start;font-size:23px}
-  .profile {width:min(235px,75%)}
-  .profile h2 {font-size:29px;margin:4px 0 10px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  .profile {width:min(310px,100%)}
+  .profile h2 {font-size:29px;margin:4px 0 10px}
   main {margin:0;padding:0 5vw 36px}
   nav {height:62px;gap:20px}
   .form {padding-top:30px}
@@ -99,18 +136,33 @@ input[type=checkbox] {accent-color:var(--red);width:18px;height:18px;vertical-al
   .heading {padding:26px 0 20px}
   h1 {font-size:33px}
   h2 {font-size:27px}
-  .btn {padding:11px;font-size:13px}
+  .btn {padding:11px;font-size:14px}
   .task .grow,.leaf .grow {font-size:16px}
-  .task span,p,.leaf span,.badge span,.add {font-size:13px}
-  .task strong,.record strong,.leaf small {font-size:13px}
-  .task .pen,.leaf progress {display:none}
-  .node .node {margin-left:18px}
-  .node .node:before,.node .node:not(:last-child):after {left:-13px;width:12px}
-  .leaf {flex-wrap:wrap}
-  .badge {flex-wrap:wrap}
-  .badge span {width:100%;padding-left:26px}
-  .chart div {font-size:12px}
-  .form .row {font-size:14px}
+  .task span,p,.leaf span,.badge span,.badge time,.add,.boss-note,.profile .row {font-size:13px}
+  .task strong,.record strong,.leaf strong {font-size:14px}
+  .task .pen {display:none}
+  .task .row {column-gap:4px}
+  .task {padding:14px 0;gap:4px}
+  .leaf {gap:7px}
+  .leaf .pen {display:none}
+  .leaf strong {width:auto}
+  .leaf .plus {width:32px}
+  .node {--indent:17px}
+  .badge strong {font-size:18px}
+  .badge span,.badge time {text-align:right}
+  .chart time,.chart strong {font-size:12px}
+  .actions {font-size:14px}
+  .form {padding-top:24px}
 }
-.pen {display:inline-block;width:19px;height:19px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M4 16L16 4Q17 3 18 4L20 6Q21 7 20 8L8 20L3 21Z M14 6L18 10'/%3E%3C/svg%3E") center/contain no-repeat}
-@media(max-width:600px){.task .pen {display:none}}
+@media(max-width:480px) {
+  .leaf {display:grid;grid-template-columns:13px 1fr auto auto}
+  .leaf::before {grid-row:1/3}
+  .leaf .grow {grid-column:2/4}
+  .leaf span {grid-column:2;grid-row:2}
+  .leaf .locked {grid-column:2/5;max-width:none;text-align:left}
+  .leaf .plus {grid-column:4;grid-row:1/3}
+  .badge {flex-wrap:wrap;row-gap:4px}
+  .badge span,.badge time {width:100%;text-align:left;padding-left:32px}
+  #skill h1 {font-size:29px}
+  .profile .row {font-size:12px}
+}
