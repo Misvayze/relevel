@@ -2,13 +2,31 @@
 {% block content %}
 <section class="form">
   <h1>{{ title|default:"Вход" }}</h1>
+  {% if first_step %}<p>Что будешь изучать? Например, Python или английский.</p>{% endif %}
   <form method="post">
-    {% csrf_token %}{{ form.as_p }}
-    <div class="row">
-      <button>{% if signup %}Создать героя{% elif title %}Сохранить{% else %}Войти{% endif %}</button>
-      {% if signup %}<a href="/login/">Уже есть аккаунт</a>{% elif not title %}<a href="/signup/">Создать героя</a>{% else %}<a href="/{% if kind == 'skill' %}?page=skills{% endif %}">Отмена</a>{% endif %}
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="field">
+        {% if field.field.widget.input_type == "checkbox" %}
+          <label class="tick">{{ field }} {{ field.label }}</label>
+        {% else %}
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        {% endif %}
+        {% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <div class="row actions">
+      <button>{% if signup %}Зарегистрироваться{% elif first_step %}Перейти к квесту{% elif title %}Сохранить{% else %}Войти{% endif %}</button>
+      {% if signup %}<a href="/login/">Уже есть аккаунт</a>{% elif not title %}<a href="/signup/">Регистрация</a>{% else %}<a href="/{% if kind == 'skill' and not first_step %}?page=skills{% endif %}">Отмена</a>{% endif %}
     </div>
   </form>
-  {% if pk %}<form action="/{{ kind }}/{{ pk }}/delete/" method="post" onsubmit="return confirm('Удалить запись?')">{% csrf_token %}<button class="plain delete">Удалить запись</button></form>{% endif %}
+  {% if pk %}
+    <form action="/{{ kind }}/{{ pk }}/delete/" method="post" onsubmit="return confirm('Удалить «{{ form.instance.name|escapejs }}»?')">
+      {% csrf_token %}<button class="plain delete">Удалить {% if kind == 'quest' %}квест{% elif kind == 'skill' %}навык{% else %}босса{% endif %}</button>
+    </form>
+  {% endif %}
 </section>
 {% endblock %}

@@ -1,8 +1,13 @@
 <div class="node">
-  <a class="row leaf {% if not skill.unlocked %}muted{% endif %}" href="/skill/{{ skill.pk }}/" title="Изменить навык">
-    <div class="grow">{{ skill.name }}</div>
-    {% if skill.unlocked %}<span>Ур. {{ skill.level }}</span><progress aria-label="Опыт" value="{{ skill.progress }}" max="100"></progress><small>{{ skill.progress }}/100</small>
-    {% else %}<span>Закрыто</span>{% endif %}<span class="pen"></span>
-  </a>
-  {% for child in skills %}{% if child.parent_id == skill.pk %}{% include 'branch.html' with skill=child %}{% endif %}{% endfor %}
+  <div class="row leaf {% if skill.remaining %}muted{% endif %}">
+    <a class="grow" href="/skill/{{ skill.pk }}/" title="Изменить навык">{{ skill.name }} <i class="pen" aria-hidden="true"></i></a>
+    {% if skill.remaining %}
+      <span class="locked">Закрыто. Ещё {{ skill.remaining }} XP в «{{ skill.parent_name }}»</span>
+    {% else %}
+      <span>Ур. {{ skill.level }}</span>
+      <strong>{{ skill.total }} XP</strong>
+      <a class="plus" href="/quest/?skill={{ skill.pk }}" aria-label="Создать квест для {{ skill.name }}" title="Создать квест для {{ skill.name }}">+</a>
+    {% endif %}
+  </div>
+  {% for child in skill.children %}{% include 'branch.html' with skill=child %}{% endfor %}
 </div>

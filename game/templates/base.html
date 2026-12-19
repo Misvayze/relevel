@@ -4,8 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title|default:"RE:LEVEL" }}</title>
-  <link rel="stylesheet" href="{% static 'style.css' %}?v=11">
+  <title>{{ title|default:"Вход" }} | RE:LEVEL</title>
+  <link rel="stylesheet" href="{% static 'style.css' %}?v=12">
 </head>
 <body>
   <aside>
@@ -13,15 +13,15 @@
     {% if level %}
     <div class="profile">
       <small>Уровень {{ level }}</small>
-      <h2>{{ user.username }}</h2>
+      <h2 title="{{ user.username }}">{{ user.username }}</h2>
       <progress aria-label="Опыт на уровне" value="{{ progress }}" max="100"></progress>
-      <div class="row"><span>{{ progress }} / 100 XP</span><span>Всего {{ xp }} XP</span></div>
+      <div class="row"><span>Всего {{ xp }} XP</span><span>Ещё {{ remaining_xp }} XP до уровня {{ level|add:1 }}</span></div>
     </div>
     {% endif %}
   </aside>
   <main>
     {% if user.is_authenticated %}
-    <nav>
+    <nav aria-label="Разделы журнала">
       <a href="/" {% if page == "journal" %}aria-current="page"{% endif %}>Журнал</a>
       <a href="/?page=skills" {% if page == "skills" %}aria-current="page"{% endif %}>Навыки</a>
       <a href="/?page=stats" {% if page == "stats" %}aria-current="page"{% endif %}>Прогресс</a>

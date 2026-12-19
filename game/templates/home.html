@@ -2,22 +2,33 @@
 {% block content %}
 {% if page == "skills" %}
 <section id="skill">
-  <div class="row heading"><h1>Дерево навыков</h1><a class="btn" href="/skill/">+ Навык</a></div>
-  <p>Набери 100 XP в одном навыке, чтобы открыть следующий.</p>
-  {% for s in skills %}{% if not s.parent_id %}{% include 'branch.html' with skill=s %}{% endif %}
-  {% empty %}<a href="/skill/">Добавить первый навык</a>{% endfor %}
+  <div class="row heading">
+    <h1>Дерево навыков</h1>
+    <a class="btn" href="/skill/">Добавить навык</a>
+  </div>
+  {% if skills %}
+    {% for s in skills %}{% include 'branch.html' with skill=s %}{% endfor %}
+  {% else %}
+    <p>Начни с того, что хочешь освоить. Например, добавь Python, а затем Django.</p>
+  {% endif %}
 </section>
 {% elif page == "stats" %}
 <section id="stats">
-  <div class="row heading"><h1>Прогресс</h1><small>Всего {{ xp }} XP</small></div>
-  <h2>Опыт за неделю</h2>
-  <div class="chart">
-    {% for date,n in week %}<div>{{ n }}<i style="height:{% widthratio n peak 112 %}px"></i>{{ date|date:"d.m" }}</div>{% endfor %}
+  <div class="row heading"><h1>Прогресс</h1><small>{{ weekly }} XP за 7 дней</small></div>
+  {% if weekly %}
+  <div class="chart" aria-label="Опыт за последние семь дней">
+    {% for date,n in week %}
+    <div><strong>{{ n }}</strong><i style="height:{% widthratio n peak 120 %}px"></i><time datetime="{{ date|date:'Y-m-d' }}">{{ date|date:"d.m" }}</time></div>
+    {% endfor %}
   </div>
+  {% elif xp %}<p class="empty">За последние семь дней выполненных квестов нет.</p>
+  {% else %}<p class="empty">После первого квеста здесь появится график опыта.</p>{% endif %}
   <h2>Достижения</h2>
-  {% for name,desc,won in badges %}
-  <div class="badge row {% if not won %}muted{% endif %}">
-    <b>{% if won %}✓{% else %}○{% endif %}</b><strong>{{ name }}</strong><span>{{ desc }}</span>
+  {% for name,desc,day in badges %}
+  <div class="badge row {% if not day %}muted{% endif %}">
+    <b aria-hidden="true">{% if day %}✓{% else %}○{% endif %}</b>
+    <strong>{{ name }}</strong>
+    {% if day %}<time datetime="{{ day|date:'Y-m-d' }}">{{ day|date:"j E Y" }}</time>{% else %}<span>{{ desc }}</span>{% endif %}
   </div>
   {% endfor %}
 </section>
@@ -25,35 +36,58 @@
 <section id="quest">
   <div class="row heading">
     <h1>Мои квесты</h1>
-    {% if skills %}<a class="btn" href="/quest/">+ Новый квест</a>{% else %}<a class="btn" href="/skill/">+ Навык</a>{% endif %}
+    {% if has_skills %}<a class="btn" href="/quest/">Новый квест</a>{% endif %}
   </div>
   {% for q in active %}
   <div class="row task">
     <form method="post" action="/finish/{{ q.pk }}/">{% csrf_token %}
       <button class="check" title="Выполнить квест" aria-label="Завершить {{ q.name }}">✓</button>
     </form>
-    <a class="grow" href="/quest/{{ q.pk }}/" title="Изменить квест">{{ q.name }}<span>{{ q.skill }}{% if q.boss %} &nbsp; / &nbsp; {{ q.boss }}{% endif %}</span></a>
-    <strong>+{{ q.reward }} XP</strong>
-    <a class="pen" href="/quest/{{ q.pk }}/" aria-label="Изменить {{ q.name }}"></a>
+    <a class="grow row" href="/quest/{{ q.pk }}/" title="Изменить квест">
+      <div class="grow">{{ q.name }}<span>{{ q.skill }}{% if q.boss %} &nbsp; / &nbsp; {{ q.boss }}{% endif %}</span></div>
+      <strong>+{{ q.reward }} XP</strong>
+      <i class="pen" aria-hidden="true"></i>
+    </a>
   </div>
   {% empty %}
-  <p>{% if not skills %}Добавь первый навык, например Python. Затем создай для него квест.{% elif history %}Все квесты выполнены. Можно добавить новый.{% else %}Создай задание и выбери, сколько опыта оно принесёт.{% endif %}</p>
+    {% if not has_skills %}
+    <div class="intro">
+      <p>Какой навык хочешь развить?</p>
+      <a class="btn" href="/skill/?next=quest">Добавить первый навык</a>
+    </div>
+    {% elif history %}<p>Все квесты выполнены.</p>
+    {% else %}<p>Для первого квеста выбери навык и награду.</p>{% endif %}
   {% endfor %}
 </section>
+{% if has_skills or bosses %}
 <section id="boss">
-  <div class="row"><small>Боссы</small><a class="add" href="/boss/">+ Добавить босса</a></div>
+  <div class="row"><small>{% if bosses|length == 1 %}Босс{% else %}Боссы{% endif %}</small><a class="add" href="/boss/">Добавить босса</a></div>
   {% for b in bosses %}
   <article>
-    <div class="row"><h2><a href="/boss/{{ b.pk }}/">{{ b.name }} <span class="pen"></span></a></h2>
-    <strong>{% if b.left %}{{ b.left }} / {{ b.hp }} HP{% else %}Победа!{% endif %}</strong></div>
-    <progress aria-label="Здоровье босса" value="{{ b.left }}" max="{{ b.hp }}"></progress>
+    <div class="row"><h2><a href="/boss/{{ b.pk }}/" title="Изменить босса">{{ b.name }} <i class="pen" aria-hidden="true"></i></a></h2>
+    <strong>{% if b.health %}{{ b.health }} / {{ b.hp }} HP{% else %}Победа!{% endif %}</strong></div>
+    {% if b.health %}
+      <progress aria-label="Здоровье босса" value="{{ b.health }}" max="{{ b.hp }}"></progress>
+    {% endif %}
+    <div class="boss-note">
+      {% if b.total %}Выполнено {{ b.completed }} из {{ b.total }}{% endif %}
+      {% if b.health and not b.pending and has_skills %}<a href="/quest/?boss={{ b.pk }}">Добавить квест для «{{ b.name }}»</a>{% endif %}
+    </div>
   </article>
-  {% empty %}<p>Босс — это большая цель. Свяжи с ней квесты, чтобы отслеживать прогресс.</p>{% endfor %}
-  {% if bosses %}<p>За каждое очко опыта в связанном квесте босс теряет 1 HP.</p>{% endif %}
+  {% empty %}<p>Один босс может объединять несколько квестов.</p>{% endfor %}
 </section>
+{% endif %}
+{% if history %}
 <details>
-  <summary>Выполненные квесты ({{ history|length }})</summary>
-  {% for q in history %}<div class="row record"><time>{{ q.done|date:"d.m.y" }}</time><div class="grow">{{ q.name }}</div><strong>+{{ q.reward }} XP</strong></div>{% empty %}<p>Здесь появятся завершённые задания.</p>{% endfor %}
+  <summary>История квестов <span>{{ history|length }}</span></summary>
+  {% for q in history %}
+  <div class="row record">
+    <time datetime="{{ q.done|date:'Y-m-d' }}">{{ q.done|date:"d.m.y" }}</time>
+    <div class="grow">{{ q.name }}<span>{{ q.skill }}</span></div>
+    <strong>+{{ q.reward }} XP</strong>
+  </div>
+  {% endfor %}
 </details>
+{% endif %}
 {% endif %}
 {% endblock %}
