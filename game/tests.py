@@ -72,3 +72,49 @@ def test_victory(client, hero):
         client.post(f"/finish/{q.pk}/")
     assert hero.boss_set.get().left == 0
     assert "Победа!" in client.get("/").content.decode()
+
+
+@pytest.mark.parametrize("kind,values", [("boss", dict(hp=100)), ("skill", {})])
+def test_management(client, hero, kind, values):
+    records = getattr(hero, kind + "_set")
+    client.post(f"/{kind}/", dict(name="Demo", **values))
+    obj = records.get(name="Demo")
+    url = f"/{kind}/{obj.pk}/"
+    assert client.get(url).status_code == 200
+    client.post(url, dict(name="New", **values))
+    obj.refresh_from_db()
+    assert obj.name == "New"
+    client.post(url + "delete/")
+    assert not records.filter(pk=obj.pk).exists()
+
+
+@pytest.mark.parametrize("kind", ["skill", "boss"])
+def test_protected(client, hero, kind):
+    obj = getattr(hero, kind + "_set").first()
+    url = f"/{kind}/{obj.pk}/"
+    client.post(url + "delete/")
+    obj.refresh_from_db()
+    client.force_login(User.objects.create_user("other"))
+    assert client.post(url, dict(name="evil")).status_code == 404
+    client.post(url + "delete/")
+    obj.refresh_from_db()
+    assert obj.name != "evil"
+
+
+def test_history(client, hero):
+    q = hero.quest_set.filter(done__isnull=False).first()
+    assert client.get(f"/quest/{q.pk}/").status_code == 404
+    client.post(f"/quest/{q.pk}/delete/")
+    q.refresh_from_db()
+    assert q.done
+
+
+def test_preserve_progress(client, hero):
+    skill = hero.skill_set.first()
+    client.post(f"/skill/{skill.pk}/", {"name": "Основы", "parent": skill.pk})
+    skill.refresh_from_db()
+    assert skill.parent_id is None and skill.name == "Основы"
+    boss = hero.boss_set.get()
+    client.post(f"/boss/{boss.pk}/", {"name": "Зачёт", "hp": 1000})
+    boss.refresh_from_db()
+    assert boss.hp == 200 and boss.name == "Зачёт"

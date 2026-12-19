@@ -5,6 +5,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -108,12 +109,22 @@ def edit(request, kind, pk=None):
         "boss": (Boss, ["name", "hp"], "Новый босс"),
         "quest": (Quest, ["name", "skill", "reward", "boss"], "Новый квест"),
     }[kind]
-    obj = (
-        get_object_or_404(user.quest_set, pk=pk, done=None) if pk else model(owner=user)
-    )
+    available = model.objects.filter(owner=user)
+    if kind == "quest":
+        available = available.filter(done=None)
+    obj = get_object_or_404(available, pk=pk) if pk else model(owner=user)
+    if pk:
+        title = {
+            "skill": "Изменить навык",
+            "boss": "Изменить босса",
+            "quest": "Изменить квест",
+        }[kind]
+        # Keep the tree acyclic and preserve the original target after damage.
+        if kind == "skill" or (kind == "boss" and obj.left < obj.hp):
+            fields = ["name"]
     form_class = forms.modelform_factory(model, fields=fields)
     form = form_class(request.POST if request.method == "POST" else None, instance=obj)
-    if kind == "skill":
+    if "parent" in fields:
         form.fields["parent"].queryset = user.skill_set.all()
     if kind == "quest":
         form.fields["skill"].queryset = user.skill_set.filter(
@@ -124,14 +135,14 @@ def edit(request, kind, pk=None):
         )
     if form.is_valid():
         if pk:
-            user.quest_set.filter(pk=pk, done=None).update(**form.cleaned_data)
+            available.filter(pk=pk).update(**form.cleaned_data)
         else:
             form.save()
         return redirect("/#" + kind)
     return render(
         request,
         "form.html",
-        dict(form=form, title="Изменить квест" if pk else title, pk=pk),
+        dict(form=form, title=title, pk=pk, kind=kind),
     )
 
 
@@ -147,6 +158,16 @@ def finish(request, pk):
 
 @login_required
 @require_POST
-def delete(request, pk):
-    request.user.quest_set.filter(pk=pk, done=None).delete()
+def delete(request, pk, kind="quest"):
+    model = {"quest": Quest, "skill": Skill, "boss": Boss}[kind]
+    objects = model.objects.filter(owner=request.user, pk=pk)
+    if kind == "quest":
+        objects = objects.filter(done=None)
+    try:
+        objects.delete()
+    except ProtectedError:
+        messages.error(
+            request,
+            "Запись связана с квестами или другими навыками. Удаление недоступно, чтобы сохранить историю и прогресс.",
+        )
     return redirect("/")
