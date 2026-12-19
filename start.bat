@@ -7,7 +7,7 @@ if errorlevel 1 (python -m venv .venv) else (py -3 -m venv .venv)
 set "PY=.venv\Scripts\python.exe"
 "%PY%" -m pip install -r requirements.txt || goto failed
 "%PY%" manage.py migrate || goto failed
-start "" /b cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:8000/signup/"
+start "" /b cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:8000/"
 "%PY%" manage.py runserver 127.0.0.1:8000
 :failed
 pause
