@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="form"><small>RE:LEVEL / ПРОФИЛЬ</small><h2>{{ title|default:"Вход" }}</h2>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>{% if title %}Сохранить{% else %}Войти{% endif %}</button>
+{% if signup %}<a href="/login/">Уже есть аккаунт</a>{% elif not title %}<a href="/signup/">Создать героя</a>{% else %}<a href="/">Отмена</a>{% endif %}</form>
+{% if pk %}<form action="/delete/{{ pk }}/" method="post" onsubmit="return confirm('Удалить квест?')">{% csrf_token %}<button class="ghost">Удалить квест</button></form>{% endif %}
+</section>{% endblock %}
