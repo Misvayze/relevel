@@ -1,3 +1,35 @@
-{% load static %}<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RE:LEVEL</title><link rel="stylesheet" href="{% static 'style.css' %}">
-<header><nav><a class="brand" href="/">RE<b>:</b>LEVEL</a>{% if user.is_authenticated %}<a href="/#quest">Квесты</a><a href="/#skill">Навыки</a><a href="/#stats">Прогресс</a><form method="post" action="/logout/">{% csrf_token %}<button class="ghost">Выйти</button></form>{% endif %}</nav></header>
-<main>{% block content %}{% endblock %}</main></html>
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title|default:"RE:LEVEL" }}</title>
+  <link rel="stylesheet" href="{% static 'style.css' %}?v=11">
+</head>
+<body>
+  <aside>
+    <a class="brand" href="/">RE<em>:</em>LEVEL</a>
+    {% if level %}
+    <div class="profile">
+      <small>Уровень {{ level }}</small>
+      <h2>{{ user.username }}</h2>
+      <progress aria-label="Опыт на уровне" value="{{ progress }}" max="100"></progress>
+      <div class="row"><span>{{ progress }} / 100 XP</span><span>Всего {{ xp }} XP</span></div>
+    </div>
+    {% endif %}
+  </aside>
+  <main>
+    {% if user.is_authenticated %}
+    <nav>
+      <a href="/" {% if page == "journal" %}aria-current="page"{% endif %}>Журнал</a>
+      <a href="/?page=skills" {% if page == "skills" %}aria-current="page"{% endif %}>Навыки</a>
+      <a href="/?page=stats" {% if page == "stats" %}aria-current="page"{% endif %}>Прогресс</a>
+      <form method="post" action="/logout/">{% csrf_token %}<button class="plain">Выйти</button></form>
+    </nav>
+    {% endif %}
+    {% for msg in messages %}<p role="status" class="msg">{{ msg }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
