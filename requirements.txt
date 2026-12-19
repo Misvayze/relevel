@@ -1,0 +1,2 @@
+Django==5.2.20
+pytest-django==4.14.0
