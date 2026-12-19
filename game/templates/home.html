@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="hero"><small>УРОВЕНЬ {{ level }}　 /　 {{ xp }} XP</small><h1>{{ user.username }}</h1><progress value="{{ progress }}" max="100"></progress><p>{{ progress }} / 100 XP до следующего уровня</p></section>
+<section class="hero"><small>УРОВЕНЬ {{ level }}　 /　 {{ xp }} XP</small><h1>{{ user.username }}</h1><progress value="{{ progress }}" max="100"></progress><p>{{ progress }} / 100 XP на текущем уровне</p></section>
 {% for msg in messages %}<p class="msg">{{ msg }}</p>{% endfor %}
 <div class="grid"><div>
 <section id="quest"><div class="row"><h2>Квесты</h2>{% if skills %}<a class="btn" href="/quest/">＋ Квест</a>{% endif %}</div>
@@ -11,7 +11,7 @@
 {% for s in skills %}{% if not s.parent_id %}{% include 'branch.html' with skill=s %}{% endif %}{% empty %}Здесь появятся твои навыки.{% endfor %}</section>
 </div><div>
 <section id="boss"><div class="row"><small>БОССЫ</small><a href="/boss/">＋ Босс</a></div>
-{% for b in bosses %}<h2>{{ b.name }}</h2><progress value="{{ b.left }}" max="{{ b.hp }}"></progress><p>{% if b.left %}{{ b.left }} / {{ b.hp }} HP{% else %}Победа!{% endif %}</p>{% endfor %}<span>Привяжи квест к боссу. Каждый XP нанесёт 1 урон.</span></section>
+{% for b in bosses %}<h2><a href="/boss/{{ b.pk }}/">{{ b.name }} <small>Изменить</small></a></h2><progress value="{{ b.left }}" max="{{ b.hp }}"></progress><p>{% if b.left %}{{ b.left }} / {{ b.hp }} HP{% else %}Победа!{% endif %}</p>{% endfor %}<span>Привяжи квест к боссу. Каждое очко опыта снимает 1 HP.</span></section>
 <section id="stats"><small>ОПЫТ ЗА 7 ДНЕЙ</small><div class="chart">{% for date,n in week %}<div>{{ n }}<i style="height:{% widthratio n peak 105 %}px"></i>{{ date|date:"d.m" }}</div>{% endfor %}</div></section>
 <section><h2>Достижения</h2>{% for name,desc,won in badges %}<div class="line {% if not won %}muted{% endif %}"><b>{% if won %}◆{% else %}◇{% endif %}</b>　{{ name }}<span>{{ desc }}</span></div>{% endfor %}</section>
 </div></div>
