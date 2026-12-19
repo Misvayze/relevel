@@ -88,6 +88,7 @@ def home(request):
         "home.html",
         dict(
             skills=skills,
+            page=request.GET.get("page", "journal"),
             bosses=bosses,
             badges=badges,
             peak=max(1, max(n for _, n in week)),
@@ -138,7 +139,7 @@ def edit(request, kind, pk=None):
             available.filter(pk=pk).update(**form.cleaned_data)
         else:
             form.save()
-        return redirect("/#" + kind)
+        return redirect({"skill": "/?page=skills", "boss": "/#boss", "quest": "/"}[kind])
     return render(
         request,
         "form.html",

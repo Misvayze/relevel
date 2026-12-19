@@ -27,7 +27,7 @@ def test_reward_once(client, hero):
     assert client.post(url).status_code == 404
     assert hero.boss_set.get().left == 100
     assert branch.unlocked
-    page = client.get("/")
+    page = client.get("/?page=skills")
     assert page.context["xp"] == 200 and page.context["level"] == 3
     assert "Закрыто" not in page.content.decode()
 
@@ -118,3 +118,9 @@ def test_preserve_progress(client, hero):
     client.post(f"/boss/{boss.pk}/", {"name": "Зачёт", "hp": 1000})
     boss.refresh_from_db()
     assert boss.hp == 200 and boss.name == "Зачёт"
+
+
+def test_pages(client, hero):
+    assert "Мои квесты" in client.get("/").content.decode()
+    assert "Закрыто" in client.get("/?page=skills").content.decode()
+    assert "Первый шаг" in client.get("/?page=stats").content.decode()
