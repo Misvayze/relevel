@@ -5,9 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title|default:"Вход" }} | RE:LEVEL</title>
-  <link rel="stylesheet" href="{% static 'style.css' %}?v=12">
+  <link rel="stylesheet" href="{% static 'style.css' %}?v=14">
 </head>
-<body>
+<body {% if not level %}class="auth"{% endif %}>
   <aside>
     <a class="brand" href="/">RE<em>:</em>LEVEL</a>
     {% if level %}

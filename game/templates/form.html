@@ -1,28 +1,25 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="form">
-  <h1>{{ title|default:"Вход" }}</h1>
-  {% if first_step %}<p>Что будешь изучать? Например, Python или английский.</p>{% endif %}
+  {% if not level %}
+    <small>Дневник навыков</small>
+    <h1>{% if signup %}Создать аккаунт{% else %}Вход в журнал{% endif %}</h1>
+    <p class="lead">{% if signup %}Придумай имя и пароль. По ним ты сможешь вернуться к своим задачам и прогрессу.{% else %}Здесь учебные задачи называются квестами. Выполняй их и получай опыт. Каждые 100 очков дают новый уровень.{% endif %}</p>
+  {% else %}
+    <h1>{{ title }}</h1>
+    {% if kind == 'boss' and not pk %}<p class="lead">Босс обозначает большую цель. Если для подготовки к сессии нужно четыре квеста по 50 XP, задай боссу 200 HP.</p>{% endif %}
+    {% if first_step %}<p>Что хочешь освоить?</p>{% endif %}
+  {% endif %}
   <form method="post">
-    {% csrf_token %}
-    {{ form.non_field_errors }}
-    {% for field in form %}
-      <div class="field">
-        {% if field.field.widget.input_type == "checkbox" %}
-          <label class="tick">{{ field }} {{ field.label }}</label>
-        {% else %}
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-        {% endif %}
-        {% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
-        {{ field.errors }}
-      </div>
-    {% endfor %}
+    {% include 'fields.html' %}
     <div class="row actions">
-      <button>{% if signup %}Зарегистрироваться{% elif first_step %}Перейти к квесту{% elif title %}Сохранить{% else %}Войти{% endif %}</button>
-      {% if signup %}<a href="/login/">Уже есть аккаунт</a>{% elif not title %}<a href="/signup/">Регистрация</a>{% else %}<a href="/{% if kind == 'skill' and not first_step %}?page=skills{% endif %}">Отмена</a>{% endif %}
+      <button>{% if signup %}Создать аккаунт{% elif first_step %}Перейти к квесту{% elif not title %}Войти{% elif pk %}Сохранить{% elif kind == 'quest' %}Добавить квест{% elif kind == 'skill' %}Добавить навык{% else %}Добавить босса{% endif %}</button>
+      {% if level %}<a href="/{% if kind == 'skill' and not first_step %}?page=skills{% endif %}">Отмена</a>{% endif %}
     </div>
   </form>
+  {% if not level %}
+    <p class="switch">{% if signup %}Уже есть аккаунт? <a href="/login/">Войти</a>{% else %}Впервые здесь? <a href="/signup/">Создать аккаунт</a>{% endif %}</p>
+  {% endif %}
   {% if pk %}
     <form action="/{{ kind }}/{{ pk }}/delete/" method="post" onsubmit="return confirm('Удалить «{{ form.instance.name|escapejs }}»?')">
       {% csrf_token %}<button class="plain delete">Удалить {% if kind == 'quest' %}квест{% elif kind == 'skill' %}навык{% else %}босса{% endif %}</button>

@@ -7,9 +7,10 @@
     <a class="btn" href="/skill/">Добавить навык</a>
   </div>
   {% if skills %}
+    <p class="guide">Набери 100 XP в навыке, чтобы открыть его ветки. Нажми «+», чтобы добавить квест к навыку.</p>
     {% for s in skills %}{% include 'branch.html' with skill=s %}{% endfor %}
   {% else %}
-    <p>Начни с того, что хочешь освоить. Например, добавь Python, а затем Django.</p>
+    <p>Добавь первый навык, например Python. Затем создай для него квест с помощью кнопки «+».</p>
   {% endif %}
 </section>
 {% elif page == "stats" %}
@@ -22,7 +23,7 @@
     {% endfor %}
   </div>
   {% elif xp %}<p class="empty">За последние семь дней выполненных квестов нет.</p>
-  {% else %}<p class="empty">После первого квеста здесь появится график опыта.</p>{% endif %}
+  {% else %}<p class="empty">Заверши квест в <a href="/">журнале</a>, чтобы увидеть опыт за неделю.</p>{% endif %}
   <h2>Достижения</h2>
   {% for name,desc,day in badges %}
   <div class="badge row {% if not day %}muted{% endif %}">
@@ -33,35 +34,54 @@
   {% endfor %}
 </section>
 {% else %}
+{% if first_quest %}
+<section class="start">
+  <small>Личный журнал</small>
+  <h1>Первый квест</h1>
+  <p class="lead">Запиши одну задачу и навык, который она развивает. Когда справишься, нажми «Завершить», чтобы получить очки опыта (XP).</p>
+  <form method="post" action="/">
+    {% include 'fields.html' with form=first_quest %}
+    <div class="row actions">
+      <button>Добавить квест</button>
+      <span>За выполнение +50 XP</span>
+    </div>
+  </form>
+</section>
+{% else %}
 <section id="quest">
   <div class="row heading">
     <h1>Мои квесты</h1>
-    {% if has_skills %}<a class="btn" href="/quest/">Новый квест</a>{% endif %}
+    <a class="btn" href="/quest/">Новый квест</a>
   </div>
-  {% for q in active %}
-  <div class="row task">
-    <form method="post" action="/finish/{{ q.pk }}/">{% csrf_token %}
-      <button class="check" title="Выполнить квест" aria-label="Завершить {{ q.name }}">✓</button>
+  {% if demo %}
+  <details class="demo">
+    <summary>Учебный пример «Сессия»</summary>
+    <p>Эти задания добавлены при регистрации в прежней версии. Можно удалить все 6 учебных квестов, 5 навыков, босса и 150 XP.</p>
+    <form method="post" action="/demo/remove/" onsubmit="return confirm('Удалить учебный пример и его прогресс? Отменить удаление нельзя.')">
+      {% csrf_token %}
+      <button name="confirm" value="yes" class="plain delete">Удалить пример</button>
     </form>
-    <a class="grow row" href="/quest/{{ q.pk }}/" title="Изменить квест">
-      <div class="grow">{{ q.name }}<span>{{ q.skill }}{% if q.boss %} &nbsp; / &nbsp; {{ q.boss }}{% endif %}</span></div>
-      <strong>+{{ q.reward }} XP</strong>
-      <i class="pen" aria-hidden="true"></i>
+  </details>
+  {% endif %}
+  {% for q in active %}
+  <div class="task">
+    <a href="/quest/{{ q.pk }}/" title="Изменить квест">{{ q.name }} <i class="pen" aria-hidden="true"></i>
+      <span>{{ q.skill }}{% if q.boss %} · {{ q.boss }}{% endif %}</span>
     </a>
+    <strong>+{{ q.reward }} XP</strong>
+    <form method="post" action="/finish/{{ q.pk }}/">{% csrf_token %}
+      <button class="finish" aria-label="Завершить {{ q.name }}">Завершить</button>
+    </form>
   </div>
   {% empty %}
-    {% if not has_skills %}
-    <div class="intro">
-      <p>Какой навык хочешь развить?</p>
-      <a class="btn" href="/skill/?next=quest">Добавить первый навык</a>
-    </div>
-    {% elif history %}<p>Все квесты выполнены.</p>
-    {% else %}<p>Для первого квеста выбери навык и награду.</p>{% endif %}
+    {% if history %}<p class="empty">Все квесты выполнены. Результаты можно посмотреть в разделе <a href="/?page=stats">«Прогресс»</a>.</p>
+    {% else %}<p class="empty">Нажми «Новый квест», чтобы добавить задачу и выбрать награду.</p>{% endif %}
   {% endfor %}
 </section>
+{% endif %}
 {% if has_skills or bosses %}
 <section id="boss">
-  <div class="row"><small>{% if bosses|length == 1 %}Босс{% else %}Боссы{% endif %}</small><a class="add" href="/boss/">Добавить босса</a></div>
+  <div class="row"><small>Большие цели</small><a class="add" href="/boss/">Добавить босса</a></div>
   {% for b in bosses %}
   <article>
     <div class="row"><h2><a href="/boss/{{ b.pk }}/" title="Изменить босса">{{ b.name }} <i class="pen" aria-hidden="true"></i></a></h2>
@@ -74,7 +94,7 @@
       {% if b.health and not b.pending and has_skills %}<a href="/quest/?boss={{ b.pk }}">Добавить квест для «{{ b.name }}»</a>{% endif %}
     </div>
   </article>
-  {% empty %}<p>Один босс может объединять несколько квестов.</p>{% endfor %}
+  {% empty %}<p>Здесь можно объединить квесты в одну цель, например «Сдать экзамен». В журнале такая цель называется боссом.</p>{% endfor %}
 </section>
 {% endif %}
 {% if history %}
