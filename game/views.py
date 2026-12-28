@@ -17,13 +17,6 @@ from .models import Boss, Quest, Skill
 
 
 class Signup(UserCreationForm):
-    demo = forms.BooleanField(
-        label="Начать с примера «Сессия»",
-        help_text="В журнале появятся учебные квесты, навыки и босс.",
-        required=False,
-        initial=True,
-    )
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["username"].help_text = "Это имя будет видно в журнале."
@@ -34,29 +27,64 @@ class Signup(UserCreationForm):
         self.fields["password2"].help_text = ""
 
 
-def seed(user):
-    python = Skill.objects.create(owner=user, name="Python")
-    web = Skill.objects.create(owner=user, name="Django", parent=python)
-    Skill.objects.create(owner=user, name="Django ORM", parent=web)
-    Skill.objects.create(owner=user, name="Анализ данных", parent=python)
-    sql = Skill.objects.create(owner=user, name="SQL")
-    boss = Boss.objects.create(owner=user, name="Сессия", hp=200)
-    for name, skill, reward, days in [
-        ("Написать функцию", python, 50, 5),
-        ("Разобрать классы", python, 50, 3),
-        ("Создать проект Django", web, 50, 1),
-        ("Создать модель квеста", web, 50, 0),
-        ("Написать запрос с JOIN", sql, 75, 0),
-        ("Проверить форму входа", web, 25, 0),
-    ]:
-        Quest.objects.create(
-            owner=user,
-            name=name,
-            skill=skill,
-            reward=reward,
-            boss=None if skill == python else boss,
-            done=timezone.now() - timedelta(days=days) if days else None,
-        )
+DEMO_SKILLS = {
+    "Python": None, "Django": "Python", "Django ORM": "Django",
+    "Анализ данных": "Python", "SQL": None,
+}
+DEMO_QUESTS = [
+    ("Написать функцию", "Python", 50, 5),
+    ("Разобрать классы", "Python", 50, 3),
+    ("Создать проект Django", "Django", 50, 1),
+    ("Создать модель квеста", "Django", 50, 0),
+    ("Написать запрос с JOIN", "SQL", 75, 0),
+    ("Проверить форму входа", "Django", 25, 0),
+]
+
+
+def untouched_demo(user, quests, bosses):
+    # В версии 1.2 нет флага демо. Проверяем весь набор, связи и даты.
+    if len(quests) != len(DEMO_QUESTS) or len(bosses) != 1:
+        return False
+    boss = bosses[0]
+    if boss.name != "Сессия" or boss.hp != 200:
+        return False
+    skills = list(user.skill_set.all())
+    ids = {s.name: s.pk for s in skills}
+    if len(skills) != len(DEMO_SKILLS) or ids.keys() != DEMO_SKILLS.keys():
+        return False
+    if any(s.parent_id != ids.get(DEMO_SKILLS[s.name]) for s in skills):
+        return False
+    by_name = {q.name: q for q in quests}
+    for name, skill, reward, days in DEMO_QUESTS:
+        q = by_name.get(name)
+        if not q or q.skill_id != ids[skill] or q.reward != reward:
+            return False
+        if q.boss_id != (None if skill == "Python" else boss.pk):
+            return False
+        if bool(days) != bool(q.done):
+            return False
+        if days and abs(q.done + timedelta(days=days) - user.date_joined) > timedelta(minutes=2):
+            return False
+    return True
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def remove_demo(request):
+    user = request.user
+    quests = list(user.quest_set.all())
+    bosses = list(user.boss_set.all())
+    if request.POST.get("confirm") != "yes" or not untouched_demo(user, quests, bosses):
+        messages.error(request, "Журнал не изменён. Удалить можно только исходный пример.")
+        return redirect("/")
+    user.quest_set.filter(pk__in=[q.pk for q in quests]).delete()
+    user.boss_set.filter(pk=bosses[0].pk).delete()
+    # Сначала удаляем дочерние навыки, затем их родителей.
+    for name in reversed(DEMO_SKILLS):
+        user.skill_set.filter(name=name).delete()
+    messages.success(request, "Пример удалён. Журнал пуст.")
+    return redirect("/")
 
 
 @transaction.atomic
@@ -66,8 +94,6 @@ def signup(request):
     form = Signup(request.POST if request.method == "POST" else None)
     if form.is_valid():
         user = form.save()
-        if form.cleaned_data["demo"]:
-            seed(user)
         login(request, user)
         return redirect("/")
     return render(
@@ -111,7 +137,7 @@ def journal(user, history):
     active = list(
         user.quest_set.filter(done=None).select_related("skill", "boss").order_by("pk")
     )
-    bosses = user.boss_set.order_by("-pk")
+    bosses = list(user.boss_set.order_by("-pk"))
     damage = Counter()
     completed = Counter()
     pending = Counter(q.boss_id for q in active)
@@ -128,6 +154,7 @@ def journal(user, history):
         history=history,
         bosses=bosses,
         has_skills=user.skill_set.exists(),
+        demo=untouched_demo(user, active + history, bosses),
     )
 
 
@@ -170,6 +197,17 @@ def statistics(history):
     )
 
 
+class FirstQuest(forms.Form):
+    task = forms.CharField(
+        label="Что хочешь сделать?", max_length=80,
+        widget=forms.TextInput(attrs={"placeholder": "Решить пять задач на циклы"}),
+    )
+    skill = forms.CharField(
+        label="Какой навык развиваешь?", max_length=80,
+        widget=forms.TextInput(attrs={"placeholder": "Например, Python"}),
+    )
+
+
 @login_required
 def home(request):
     user = request.user
@@ -186,12 +224,26 @@ def home(request):
     else:
         page = "journal"
         context = {"title": "Журнал", **journal(user, history)}
+        if not context["has_skills"]:
+            form = FirstQuest(request.POST if request.method == "POST" else None)
+            if form.is_valid():
+                with transaction.atomic():
+                    skill = user.skill_set.create(name=form.cleaned_data["skill"])
+                    user.quest_set.create(name=form.cleaned_data["task"], skill=skill, reward=50)
+                return redirect("/")
+            context["first_quest"] = form
+        elif request.method == "POST":
+            return redirect("/")
     context.update(profile(sum(q.reward for q in history)))
     return render(request, "home.html", dict(context, page=page))
 
 
 def configure_fields(form, user, kind):
     fields = form.fields
+    fields["name"].widget.attrs["placeholder"] = {
+        "skill": "Например, Python", "boss": "Например, подготовка к сессии",
+        "quest": "Например, решить пять задач на циклы",
+    }[kind]
     if "parent" in fields:
         fields["parent"].queryset = user.skill_set.order_by("name")
         fields["parent"].empty_label = "Без предыдущего навыка"
@@ -222,6 +274,9 @@ def configure_fields(form, user, kind):
         fields["skill"].empty_label = "Выбери навык"
         fields["boss"].queryset = user.boss_set.filter(pk__in=bosses).order_by("name")
         fields["boss"].empty_label = "Без босса"
+        fields["reward"].help_text = "За выполнение ты получишь этот опыт и в профиле, и в выбранном навыке."
+        if not bosses:
+            fields["boss"].widget = forms.HiddenInput()
         fields["reward"].choices = [
             (n, label) for n, label in fields["reward"].choices if n
         ]
@@ -238,7 +293,7 @@ def edit(request, kind, pk=None):
         and request.method == "GET"
         and not user.skill_set.exists()
     ):
-        return redirect("/skill/?next=quest")
+        return redirect("/")
     model, fields, title = {
         "skill": (Skill, ["name", "parent"], "Новый навык"),
         "boss": (Boss, ["name", "hp"], "Новый босс"),
@@ -319,7 +374,16 @@ def finish(request, pk):
     if quest.done or not quests.filter(pk=pk, done=None).update(done=timezone.now()):
         messages.info(request, "Этот квест уже выполнен.")
         return redirect("/")
-    message = f"{quest.skill.name} +{quest.reward} XP"
+    message = f"Квест завершён. {quest.skill.name} +{quest.reward} XP."
+    xp = quests.filter(done__isnull=False).aggregate(total=Sum("reward"))["total"]
+    if xp // 100 > (xp - quest.reward) // 100:
+        message += f" Теперь у тебя {profile(xp)['level']}-й уровень."
+    if quest.boss_id:
+        damage = quests.filter(boss=quest.boss, done__isnull=False).aggregate(
+            total=Sum("reward")
+        )["total"]
+        if damage - quest.reward < quest.boss.hp <= damage:
+            message += f" Босс «{quest.boss.name}» побеждён!"
 
     points = quest.skill.xp
     if points - quest.reward < 100 <= points:
@@ -327,7 +391,7 @@ def finish(request, pk):
             "name", flat=True
         )
         if names:
-            message += ". Открыто: " + ", ".join(names) + "."
+            message += " Открыто «" + "», «".join(names) + "»."
     messages.success(request, message)
     return redirect("/")
 

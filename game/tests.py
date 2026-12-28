@@ -1,8 +1,23 @@
 import pytest
 from django.contrib.auth.models import User
-from .views import seed
+from datetime import timedelta
+from django.utils import timezone
+from .views import DEMO_SKILLS, DEMO_QUESTS
 
 pytestmark = pytest.mark.django_db
+
+
+def seed(user):
+    skills = {}
+    for name, parent in DEMO_SKILLS.items():
+        skills[name] = user.skill_set.create(name=name, parent=skills.get(parent))
+    boss = user.boss_set.create(name="Сессия", hp=200)
+    for name, skill, reward, days in DEMO_QUESTS:
+        user.quest_set.create(
+            name=name, skill=skills[skill], reward=reward,
+            boss=None if skill == "Python" else boss,
+            done=timezone.now() - timedelta(days=days) if days else None,
+        )
 
 
 @pytest.fixture
@@ -132,7 +147,7 @@ def test_pages(client, hero):
 def test_first_quest(client):
     user = User.objects.create_user("new")
     client.force_login(user)
-    assert client.get("/quest/").url == "/skill/?next=quest"
+    assert client.get("/quest/").url == "/"
     response = client.post("/skill/?next=quest", {"name": "Python"})
     skill = user.skill_set.get()
     assert response.url == f"/quest/?skill={skill.pk}"
@@ -208,3 +223,86 @@ def test_boss_link_with_one_skill(client):
         == 302
     )
     assert boss.quests.get().skill == skill
+
+
+def test_signup_and_switch_accounts(client):
+    password = "River-Birch-1808"
+    data = dict(password1=password, password2=password)
+    signup = client.get("/signup/")
+    assert "demo" not in signup.context["form"].fields
+    assert 'type="checkbox"' not in signup.content.decode()
+    first = client.post("/signup/", dict(data, username="one", demo="on"), follow=True)
+    assert first.context["xp"] == 0 and not first.context["demo"]
+    assert not first.context["active"] and not first.context["history"]
+    client.post("/", {"task": "Пять задач", "skill": "Python"})
+    client.post(f"/finish/{User.objects.get(username='one').quest_set.get().pk}/")
+    client.post("/logout/")
+    second = client.post("/signup/", dict(data, username="two"), follow=True)
+    assert second.context["xp"] == 0 and second.context["level"] == 1
+    assert not second.context["history"] and not second.context["active"]
+    assert not second.context["has_skills"] and not second.context["bosses"]
+    client.post("/skill/", {"name": "Плавание"})
+    client.post("/logout/")
+    client.post("/login/", dict(username="one", password=password))
+    assert "Плавание" not in client.get("/?page=skills").content.decode()
+    assert client.get("/").context["xp"] == 50
+
+
+def test_remove_only_own_example(client, hero):
+    other = User.objects.create_user("other")
+    seed(other)
+    url = "/demo/remove/"
+    assert client.get(url).status_code == 405
+    client.post(url)
+    assert hero.quest_set.count() == 6
+    page = client.post(url, {"confirm": "yes"}, follow=True)
+    assert page.context["xp"] == 0 and not page.context["demo"]
+    assert not hero.skill_set.exists() and not hero.boss_set.exists()
+    assert not hero.quest_set.exists()
+    assert other.quest_set.count() == 6 and other.skill_set.count() == 5
+    assert other.boss_set.get().left == 150
+
+
+@pytest.mark.parametrize("change", ["new", "edit", "done", "skill", "boss"])
+def test_changed_example_is_preserved(client, hero, change):
+    q = hero.quest_set.filter(done=None).first()
+    if change == "new":
+        hero.skill_set.create(name="Личный навык")
+    elif change == "edit":
+        q.reward = 100
+        q.save()
+    elif change == "done":
+        client.post(f"/finish/{q.pk}/")
+    elif change == "skill":
+        hero.skill_set.filter(name="Python").update(name="Основы")
+    else:
+        hero.boss_set.update(name="Зачёт")
+    assert not client.get("/").context["demo"]
+    client.post("/demo/remove/", {"confirm": "yes"})
+    assert hero.quest_set.count() == 6
+    assert hero.skill_set.count() >= 5 and hero.boss_set.exists()
+
+def test_start_without_setup(client):
+    user = User.objects.create_user("beginner")
+    client.force_login(user)
+    assert "Первый квест" in client.get("/").content.decode()
+    for data in ({"task": "  ", "skill": "Python"}, {"task": "Решить", "skill": " "},
+                 {"task": "а" * 81, "skill": "Python"}):
+        assert client.post("/", data).context["first_quest"].errors
+        assert not user.skill_set.exists()
+    data = {"task": "Решить задачу", "skill": "Python", "reward": 1000}
+    client.post("/", data)
+    client.post("/", data)
+    quest = user.quest_set.get()
+    assert quest.skill == user.skill_set.get() and quest.reward == 50
+    assert not quest.done and not quest.boss_id
+    assert "Завершить" in client.get("/").content.decode()
+    assert client.post(f"/finish/{quest.pk}/", follow=True).context["xp"] == 50
+
+
+def test_finish_feedback(client, hero):
+    quests = hero.quest_set.filter(done=None).order_by("pk")
+    pages = [client.post(f"/finish/{q.pk}/", follow=True).content.decode() for q in quests]
+    assert "3-й уровень" in pages[0] and "Django ORM" in pages[0]
+    assert "Босс «Сессия» побеждён!" in pages[-1]
+    assert "4-й уровень" in pages[-1]
