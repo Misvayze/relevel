@@ -5,8 +5,9 @@ from game import views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("login/", LoginView.as_view(template_name="form.html")),
+    path("login/", LoginView.as_view(template_name="form.html", redirect_authenticated_user=True)),
     path("logout/", LogoutView.as_view()),
+    path("demo/remove/", views.remove_demo),
     path("signup/", views.signup),
     path("", views.home),
     path("finish/<int:pk>/", views.finish),
